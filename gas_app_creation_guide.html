@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini CLIでGoogle Apps Script (GAS) アプリを作成する手順</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 20px; background-color: #f4f4f4; }
+        .container { max-width: 900px; margin: auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1, h2, h3 { color: #0056b3; }
+        h1 { text-align: center; margin-bottom: 30px; }
+        h2 { border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 40px; }
+        h3 { margin-top: 25px; color: #007bff; }
+        pre { background: #e9e9e9; padding: 15px; border-radius: 5px; overflow-x: auto; font-size: 0.9em; line-height: 1.4; }
+        code { font-family: 'Consolas', 'Monaco', monospace; background: #e9e9e9; padding: 2px 4px; border-radius: 3px; }
+        .note { background-color: #e6f7ff; border-left: 5px solid #007bff; padding: 10px 15px; margin: 20px 0; border-radius: 4px; }
+        .warning { background-color: #fff3cd; border-left: 5px solid #ffc107; padding: 10px 15px; margin: 20px 0; border-radius: 4px; }
+        ul { list-style-type: disc; margin-left: 20px; }
+        ol { list-style-type: decimal; margin-left: 20px; }
+        a { color: #007bff; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .interaction-example { background-color: #f0f8ff; border: 1px solid #b0e0e6; padding: 15px; margin: 20px 0; border-radius: 5px; }
+        .interaction-example h4 { color: #20b2aa; margin-top: 0; margin-bottom: 10px; }
+        .interaction-example ul { list-style-type: none; padding-left: 0; }
+        .interaction-example li { margin-bottom: 8px; }
+        .interaction-example strong { color: #4682b4; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Gemini CLIでGoogle Apps Script (GAS) アプリを作成する手順</h1>
+
+        <p>このドキュメントでは、Gemini CLI を活用して Google Apps Script (GAS) アプリケーションを開発する手順を解説します。特に、Googleフォームの回答をSlackに通知するアプリを例に、環境設定からコードの実装、デバッグまでを網羅します。</p>
+
+        <h2>目次</h2>
+        <ol>
+            <li><a href="#prerequisites">前提条件</a></li>
+            <li><a href="#app-overview">アプリケーション概要</a></li>
+            <li><a href="#step1-form-spreadsheet">ステップ1: Googleフォームとスプレッドシートの準備</a></li>
+            <li><a href="#step2-slack-webhook">ステップ2: Slack Incoming Webhook URLの取得</a></li>
+            <li><a href="#step3-clasp-project">ステップ3: clasp プロジェクトの作成とコードの配置 (Gemini CLIを使用)</a></li>
+            <li><a href="#step4-trigger-setup">ステップ4: トリガーの設定 (GASオンラインエディタ)</a></li>
+            <li><a href="#step5-test">ステップ5: 動作確認</a></li>
+            <li><a href="#debugging">よくある問題と解決策 (デバッグ)</a></li>
+        </ol>
+
+        <h2 id="prerequisites">前提条件</h2>
+        <ul>
+            <li><strong>Googleアカウント:</strong> GASおよびGoogleフォーム、スプレッドシートを利用するために必要です。</li>
+            <li><strong>Node.jsとnpm:</strong> <code>clasp</code> をインストールするために必要です。</li>
+            <li><strong><code>clasp</code> (Apps Script CLI) について:</strong><br>
+                <code>clasp</code> は、Google Apps Script (GAS) プロジェクトをローカル環境で開発するためのコマンドラインツールです。これにより、お好みのエディタでコードを編集し、Gitなどのバージョン管理システムと連携しながら、GASプロジェクトを管理・デプロイできます。</li>
+            <li><strong><code>clasp</code> のインストールとログイン:</strong>
+                <pre><code>npm install -g @google/clasp
+clasp login</code></pre>
+                <div class="note"><code>clasp login</code> 実行後、ブラウザでGoogleアカウントの認証を完了させてください。</div>
+            </li>
+            <li><strong>Apps Script APIの有効化:</strong>
+                <a href="https://script.google.com/home/usersettings" target="_blank">Google Apps Scriptの設定ページ</a>にアクセスし、「Google Apps Script API」を<strong>オン</strong>にしてください。</li>
+            <li><strong>Slackワークスペース:</strong> 通知を受け取るためのSlackワークスペースが必要です。</li>
+        </ul>
+        <div class="interaction-example">
+            <h4>Gemini CLIとの対話例</h4>
+            <ul>
+                <li><strong>ユーザー:</strong> 「claspインストールエラー」</li>
+                <li><strong>Gemini CLI:</strong> 「<code>clasp</code> コマンドが見つからないようです。ターミナルで <code>npm install -g @google/clasp</code> を実行し、インストールを確認してください。」</li>
+                <li><strong>ユーザー:</strong> 「clasp login完了」</li>
+                <li><strong>Gemini CLI:</strong> 「ログインありがとうございます。次のステップに進みましょう。」</li>
+                <li><strong>ユーザー:</strong> 「Apps Script API有効化完了」</li>
+                <li><strong>Gemini CLI:</strong> 「Apps Script APIの有効化ありがとうございます。これで <code>clasp</code> を使用する準備が整いました。」</li>
+            </ul>
+        </div>
+
+        <h2 id="app-overview">アプリケーション概要</h2>
+        <p>Googleフォームに回答が送信された際に、その内容をSlackの指定チャンネルに自動で通知するGASアプリを作成します。</p>
+
+        <h2 id="step1-form-spreadsheet">ステップ1: Googleフォームとスプレッドシートの準備</h2>
+        <ol>
+            <li><strong>Googleフォームの作成:</strong>
+                <ul>
+                    <li>新しいGoogleフォームを作成し、テスト用にいくつかの質問（例: 名前、メールアドレス、メッセージなど）を追加します。</li>
+                </ul>
+            </li>
+            <li><strong>フォームとスプレッドシートの連携:</strong>
+                <ul>
+                    <li>フォームの編集画面で、上部の「回答」タブをクリックします。</li>
+                    <li>緑色のスプレッドシートアイコン（「スプレッドシートにリンク」）をクリックし、「新しいスプレッドシートを作成」を選択して連携します。</li>
+                </ul>
+            </li>
+            <li><strong>スプレッドシートIDの取得:</strong>
+                <ul>
+                    <li>連携したスプレッドシートを開き、URLからスプレッドシートIDをコピーします。
+                        <pre><code>https://docs.google.com/spreadsheets/d/<strong>YOUR_SPREADSHEET_ID_HERE</strong>/edit#gid=0</code></pre>
+                        <code>YOUR_SPREADSHEET_ID_HERE</code> の部分を控えておいてください。</li>
+                </ul>
+            </li>
+        </ol>
+        <div class="interaction-example">
+            <h4>Gemini CLIとの対話例</h4>
+            <ul>
+                <li><strong>ユーザー:</strong> 「フォーム・スプレッドシート連携完了」</li>
+                <li><strong>Gemini CLI:</strong> 「承知いたしました。次に、連携したスプレッドシートのIDを取得してください。」</li>
+                <li><strong>ユーザー:</strong> 「スプレッドシートID: <code>13sVh3EAyS75nzFG3fAVX9ZGPl55a2M211sVk1imlTGg</code>」</li>
+                <li><strong>Gemini CLI:</strong> 「スプレッドシートID <code>13sVh3EAyS75nzFG3fAVX9ZGPl55a2M211sVk1imlTGg</code> を確認しました。次にSlack Incoming Webhook URLを教えてください。」</li>
+            </ul>
+        </div>
+
+        <h2 id="step2-slack-webhook">ステップ2: Slack Incoming Webhook URLの取得</h2>
+        <ol>
+            <li>Slackのワークスペースにログインします。</li>
+            <li><a href="https://api.slack.com/apps" target="_blank">Slack APIのページ</a>から「Create New App」または既存のAppを選択し、「Incoming Webhooks」を有効にします。</li>
+            <li>通知を送信したいチャンネルを選択し、表示された「Webhook URL」をコピーして控えておいてください。
+                <pre><code>https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX</code></pre>
+            </li>
+        </ol>
+        <div class="interaction-example">
+            <h4>Gemini CLIとの対話例</h4>
+            <ul>
+                <li><strong>ユーザー:</strong> 「Slack Webhook URL: <code>https://hooks.slack.com/services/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</code>」</li>
+                <li><strong>Gemini CLI:</strong> 「Slack Incoming Webhook URLを確認しました。それでは、<code>clasp</code> プロジェクトを作成し、コードを配置します。」</li>
+            </ul>
+        </div>
+
+        <h2 id="step3-clasp-project">ステップ3: <code>clasp</code> プロジェクトの作成とコードの配置 (Gemini CLIを使用)</h2>
+        <p>Gemini CLIのターミナルで以下のコマンドを実行します。</p>
+        <ol>
+            <li><strong><code>clasp</code> プロジェクトの作成とスプレッドシートへの紐付け:</strong>
+                <div class="note"><code>YOUR_SPREADSHEET_ID_HERE</code> は、ステップ1で取得したスプレッドシートIDに置き換えてください。</div>
+                <pre><code>clasp create --type sheets --title "フォームSlack通知" --parentId YOUR_SPREADSHEET_ID_HERE</code></pre>
+            </li>
+            <li><strong><code>Code.js</code> ファイルの作成とコードの記述:</strong>
+                <div class="note"><code>YOUR_SLACK_WEBHOOK_URL_HERE</code> は、ステップ2で取得したSlack Webhook URLに置き換えてください。</div>
+                <pre><code>// Gemini CLI (またはローカル環境) で Code.js ファイルを作成/上書き
+// file_path: C:\Users\r-sasaki\Documents\geminicli_gas\Code.js
+function onFormSubmit(e) {
+  const SLACK_WEBHOOK_URL = 'YOUR_SLACK_WEBHOOK_URL_HERE';
+
+  let message = "新しいフォームの回答がありました！\n\n";
+
+  // e.namedValues を使用して質問と回答を取得
+  // namedValues はオブジェクトで、キーが質問のタイトル、値が回答の配列
+  for (let question in e.namedValues) {
+    if (e.namedValues.hasOwnProperty(question)) {
+      const answer = e.namedValues[question].join(", "); // 回答が複数ある場合を考慮
+      message += `*${question}*: ${answer}\n`;
+    }
+  }
+
+  const payload = {
+    text: message,
+    username: "フォーム通知ボット",
+    icon_emoji: ":memo:",
+  };
+
+  const options = {
+    method: "post",
+    contentType: "application/json",
+    payload: JSON.stringify(payload),
+  };
+
+  try {
+    UrlFetchApp.fetch(SLACK_WEBHOOK_URL, options);
+    Logger.log("Slackへの通知が成功しました。");
+  } catch (error) {
+    Logger.log("Slackへの通知に失敗しました: " + error.toString());
+  }
+}
+
+// デバッグ用の関数 (必要に応じて使用)
+function debugFormSubmit(e) {
+  Logger.log("--- Debugging Form Submit ---");
+  Logger.log("Event object (e): " + JSON.stringify(e));
+  if (e && e.response) {
+    Logger.log("e.response exists!");
+    Logger.log("Form response (getItemResponses): " + JSON.stringify(e.response.getItemResponses()));
+  } else {
+    Logger.log("e.response is undefined or e is null/undefined.");
+  }
+  Logger.log("--- End Debug ---");
+}
+</code></pre>
+            </li>
+            <li><strong>コードのアップロード:</strong>
+                <pre><code>clasp push</code></pre>
+            </li>
+        </ol>
+        <div class="interaction-example">
+            <h4>Gemini CLIとの対話例</h4>
+            <ul>
+                <li><strong>ユーザー:</strong> 「claspプロジェクト作成」</li>
+                <li><strong>Gemini CLI:</strong> 「承知いたしました。このディレクトリに <code>clasp</code> プロジェクトを作成します。<code>clasp create</code> コマンドを実行します。」</li>
+                <li><strong>Gemini CLI:</strong> 「<code>Code.js</code> ファイルを作成し、コードを記述しました。次に <code>clasp push</code> コマンドを実行します。」</li>
+                <li><strong>ユーザー:</strong> 「clasp createエラー: Apps Script API未有効」</li>
+                <li><strong>Gemini CLI:</strong> 「Apps Script APIが有効になっていません。<code>https://script.google.com/home/usersettings</code> にアクセスし、APIをオンにしてください。」</li>
+            </ul>
+        </div>
+
+        <h2 id="step4-trigger-setup">ステップ4: トリガーの設定 (GASオンラインエディタ)</h2>
+        <ol>
+            <li><strong>GASエディタを開く:</strong>
+                <ul>
+                    <li>フォームと連携しているGoogleスプレッドシートを開き、「拡張機能」→「Apps Script」を選択します。</li>
+                </ul>
+            </li>
+            <li><strong>トリガー画面へ移動:</strong>
+                <ul>
+                    <li>GASエディタの左側メニューにある<strong>時計アイコン</strong>（「トリガー」）をクリックします。</li>
+                </ul>
+            </li>
+            <li><strong>新しいトリガーを追加:</strong>
+                <ul>
+                    <li>右下の「<strong>+ トリガーを追加</strong>」ボタンをクリックします。</li>
+                </ul>
+            </li>
+            <li><strong>トリガーの設定項目:</strong>
+                <ul>
+                    <li><strong>実行する関数を選択:</strong> <code>onFormSubmit</code></li>
+                    <li><strong>実行するデプロイを選択:</strong> <code>Head</code> (デフォルト)</li>
+                    <li><strong>イベントのソースを選択:</strong> <code>スプレッドシートから</code></li>
+                    <li><strong>イベントの種類を選択:</strong> <code>フォーム送信時</code></li>
+                    <li><strong>エラー通知設定:</strong> <code>今すぐ通知を受け取る</code> (推奨)</li>
+                </ul>
+            </li>
+            <li><strong>保存と承認:</strong>
+                <ul>
+                    <li>「保存」をクリックします。初回はGoogleアカウントの承認を求められる場合があります。
+                        <div class="warning">「このアプリはGoogleで確認されていません」と表示された場合、「詳細」→「[プロジェクト名] に移動 (安全ではありません)」を選択し、権限を許可してください。</div>
+                    </li>
+                </ul>
+            </li>
+        </ol>
+        <div class="interaction-example">
+            <h4>Gemini CLIとの対話例</h4>
+            <ul>
+                <li><strong>ユーザー:</strong> 「トリガー設定詳細」</li>
+                <li><strong>Gemini CLI:</strong> 「はい、承知いたしました。トリガー設定の詳細手順をご説明します。」</li>
+                <li><strong>ユーザー:</strong> 「設定項目は？」</li>
+                <li><strong>Gemini CLI:</strong> 「以下の通り設定してください: 実行する関数: <code>onFormSubmit</code>、イベントのソース: <code>スプレッドシートから</code>、イベントの種類: <code>フォーム送信時</code>、エラー通知設定: <code>今すぐ通知を受け取る</code>。」</li>
+                <li><strong>ユーザー:</strong> 「イベントの種類は？」</li>
+                <li><strong>Gemini CLI:</strong> 「『イベントの種類』は、<code>フォーム送信時</code> を選択してください。」</li>
+                <li><strong>ユーザー:</strong> 「承認要求」</li>
+                <li><strong>Gemini CLI:</strong> 「『このアプリはGoogleで確認されていません』と表示された場合、『詳細』→『[プロジェクト名] に移動 (安全ではありません)』を選択し、権限を許可してください。」</li>
+            </ul>
+        </div>
+
+        <h2 id="step5-test">ステップ5: 動作確認</h2>
+        <ol>
+            <li>作成したGoogleフォームのURLを開きます。</li>
+            <li>フォームにテストデータを入力し、「送信」ボタンをクリックします。</li>
+            <li>数秒後、Slackの指定したチャンネルに通知が届くか確認してください。</li>
+        </ol>
+
+        <h2 id="debugging">よくある問題と解決策 (デバッグ)</h2>
+        <h3>1. <code>clasp</code> コマンドが見つからない</h3>
+        <ul>
+            <li><strong>原因:</strong> <code>clasp</code> がインストールされていないか、PATHに登録されていません。</li>
+            <li><strong>解決策:</strong> ターミナルで <code>npm install -g @google/clasp</code> を実行し、インストールを確認してください。</li>
+        </ul>
+
+        <h3>2. <code>No credentials found.</code></h3>
+        <ul>
+            <li><strong>原因:</strong> <code>clasp login</code> が完了していないか、認証情報が失効しています。</li>
+            <li><strong>解決策:</strong> ターミナルで <code>clasp login</code> を再度実行し、Googleアカウントの認証を完了させてください。</li>
+        </ul>
+
+        <h3>3. <code>User has not enabled the Apps Script API.</code></h3>
+        <ul>
+            <li><strong>原因:</strong> Google Apps Script APIが有効になっていません。</li>
+            <li><strong>解決策:</strong> <a href="https://script.google.com/home/usersettings" target="_blank">Google Apps Scriptの設定ページ</a>にアクセスし、「Google Apps Script API」を<strong>オン</strong>にしてください。</li>
+        </ul>
+
+        <h3>4. <code>TypeError: Cannot read properties of undefined (reading 'getItemResponses')</code></h3>
+        <ul>
+            <li><strong>原因:</strong> <code>onFormSubmit</code> 関数に渡される <code>e</code> オブジェクトに <code>response</code> プロパティが含まれていませんでした。これは、トリガーの「イベントのソース」が「<code>スプレッドシートから</code>」の場合に発生します。</li>
+            <li><strong>解決策:</strong> コードを修正し、<code>e.namedValues</code> を使用してフォームの回答データを取得するように変更しました。この資料の「ステップ3」のコードが修正済みです。</li>
+        </ul>
+
+        <h3>5. スクリプトが紐付いているスプレッドシートが間違っている</h3>
+        <ul>
+            <li><strong>原因:</strong> <code>clasp create</code> 時に指定した <code>parentId</code> が、フォームが回答を送信しているスプレッドシートのIDと異なっています。</li>
+            <li><strong>解決策:</strong>
+                <ol>
+                    <li>ローカルの <code>.clasp.json</code> と <code>appsscript.json</code> を削除します。</li>
+                    <li>正しいスプレッドシートIDを使用して、<code>clasp create --type sheets --title "フォームSlack通知" --parentId YOUR_CORRECT_SPREADSHEET_ID_HERE</code> を実行し直します。</li>
+                    <li><code>clasp push</code> でコードをアップロードし、GASオンラインエディタでトリガーを再設定します。</li>
+                </ol>
+            </li>
+        </ul>
+        <div class="interaction-example">
+            <h4>Gemini CLIとの対話例</h4>
+            <ul>
+                <li><strong>ユーザー:</strong> 「Slack通知なし」</li>
+                <li><strong>Gemini CLI:</strong> 「承知いたしました。まず、GASの実行ログを確認してください。」</li>
+                <li><strong>ユーザー:</strong> 「Cloudログ: <code>TypeError: Cannot read properties of undefined (reading 'getItemResponses')</code>」</li>
+                <li><strong>Gemini CLI:</strong> 「このエラーは、<code>e.response</code> が存在しないことを示しています。スクリプトが紐付いているスプレッドシートと、フォームの回答先スプレッドシートが異なる可能性があります。両方のIDを比較してください。」</li>
+                <li><strong>ユーザー:</strong> 「スプシ紐付け誤りかも」</li>
+                <li><strong>Gemini CLI:</strong> 「紐付くスプレッドシートを変更するには、現在の <code>clasp</code> プロジェクトを削除し、正しいスプレッドシートIDで新しいプロジェクトを作成し直すのが確実です。」</li>
+                <li><strong>ユーザー:</strong> 「Cloudログ: <code>Event object (e): {... "namedValues": {...}}</code>」</li>
+                <li><strong>Gemini CLI:</strong> 「ログから、<code>e</code> オブジェクトに <code>namedValues</code> が含まれていることが確認できました。コードを修正し、<code>e.namedValues</code> を使って回答データを取得するように変更します。」</li>
+                <li><strong>ユーザー:</strong> 「通知来た。ありがとう」</li>
+                <li><strong>Gemini CLI:</strong> 「よかったです！Slackに通知が届いたとのこと、大変お疲れ様でした。」</li>
+            </ul>
+        </div>
+
+        <p class="note"><strong>この資料は、Gemini CLI との対話を通じて自動生成されました。</strong>環境やGoogleの仕様変更により、一部手順が異なる場合があります。</p>
+    </div>
+</body>
+</html>
