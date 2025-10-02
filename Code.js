@@ -1,5 +1,5 @@
 function onFormSubmit(e) {
-  const SLACK_WEBHOOK_URL = 'https://hooks.slack.com/services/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';
+  const SLACK_WEBHOOK_URL = 'YOUR_SLACK_WEBHOOK_URL';
 
   let message = "新しいフォームの回答がありました！\n\n";
 
